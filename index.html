@@ -4,7 +4,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#190713">
 <title>For Happy ❤️</title>
 
 <style>
@@ -15,443 +14,403 @@
 }
 
 body {
-  background: #190713;
+  background: #10050d;
   overflow: hidden;
-  min-height: 100vh;
   font-family: Georgia, serif;
+  color: white;
 }
 
 canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  display: block;
+  width: 100vw;
+  height: 100vh;
 }
 
-.final {
+.final-screen {
   position: fixed;
   inset: 0;
-  z-index: 5;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  flex-direction: column;
-  text-align: center;
-  background: rgba(25, 7, 19, 0.96);
+  background: rgba(16, 5, 13, 0.94);
   opacity: 0;
-  visibility: hidden;
-  transition: opacity 2s ease;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+  text-align: center;
   padding: 20px;
 }
 
-.final.show {
+.final-screen.show {
   opacity: 1;
-  visibility: visible;
+  pointer-events: auto;
 }
 
-.final .heart {
-  font-size: 75px;
-  filter: drop-shadow(0 0 22px #ff5d99);
-  animation: heartbeat 1.2s infinite;
+.final-screen h1 {
+  color: #ffb5d0;
+  font-size: clamp(32px, 7vw, 65px);
+  font-weight: normal;
+  text-shadow: 0 0 25px #ff4e91;
+  animation: appear 1.5s ease;
 }
 
-.final h1 {
-  color: #ffb5cf;
-  font-size: clamp(30px, 7vw, 50px);
-  margin-top: 25px;
-  text-shadow: 0 0 20px #ff5d99;
+.final-screen p {
+  color: #eeb8ce;
+  font-size: 16px;
+  margin-top: 18px;
+  letter-spacing: 2px;
 }
 
-.final p {
-  color: #e9b3c8;
-  margin-top: 16px;
-  font-size: 15px;
-}
-
-@keyframes heartbeat {
-  0%, 100% { transform: scale(1); }
-  25% { transform: scale(1.15); }
-  45% { transform: scale(1); }
-  65% { transform: scale(1.09); }
-}
-
-#replay {
-  position: fixed;
-  z-index: 10;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #69223f;
-  color: white;
-  border: 1px solid #e98bab;
+button {
+  margin-top: 35px;
+  padding: 12px 28px;
+  border: 1px solid #ff8db8;
   border-radius: 30px;
-  padding: 12px 25px;
-  font-size: 14px;
+  color: #ffd9e8;
+  background: transparent;
+  font-size: 15px;
   cursor: pointer;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 1s;
 }
 
-#replay.show {
-  opacity: 1;
-  visibility: visible;
+button:hover {
+  background: #ff4e91;
+  color: white;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 </style>
 </head>
 
 <body>
 
-<canvas id="canvas"></canvas>
+<canvas id="heartCanvas"></canvas>
 
-<div class="final" id="final">
-  <div class="heart">💗</div>
+<div class="final-screen" id="finalScreen">
   <h1>Thank You, Happy.</h1>
   <p>A little heart made with love. ♡</p>
+  <button onclick="startAnimation()">Replay ♡</button>
 </div>
 
-<button id="replay" onclick="startAnimation()">Replay ♡</button>
-
 <script>
+const canvas = document.getElementById("heartCanvas");
+const ctx = canvas.getContext("2d");
+const finalScreen = document.getElementById("finalScreen");
 
+// 100 ways to say I love you
 const phrases = [
-"I love you", "Te amo", "Je t'aime", "Ich liebe dich",
-"Ti amo", "Eu te amo", "Ik hou van jou",
-"Ek is lief vir jou", "Jag älskar dig", "Jeg elsker deg",
-"Ég elska þig", "Rakastan sinua", "Ma armastan sind",
-"Es tevi mīlu", "Aš tave myliu", "Kocham cię",
-"Miluji tě", "Ľúbim ťa", "Ljubim te", "Volim te",
-"Волим те", "Обичам те", "Te iubesc", "Szeretlek",
-"Σ' αγαπώ", "Të dua", "Я тебя люблю",
-"Я тебе кохаю", "Seni seviyorum", "Mən səni sevirəm",
-"მიყვარხარ", "Ես քեզ սիրում եմ", "أحبك",
-"אני אוהב אותך", "دوستت دارم", "میں تم سے محبت کرتا ہوں",
-"زه تا سره مینه لرم", "मैं तुमसे प्यार करता हूँ",
-"আমি তোমাকে ভালোবাসি", "মই তোমাক ভাল পাওঁ",
-"म तिमीलाई माया गर्छु", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ",
-"હું તને પ્રેમ કરું છું", "मी तुझ्यावर प्रेम करतो",
-"நான் உன்னை காதலிக்கிறேன்",
-"నేను నిన్ను ప్రేమిస్తున్నాను",
-"ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ",
-"ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "මම ඔයාට ආදරෙයි",
-"ฉันรักคุณ", "ຂ້ອຍຮັກເຈົ້າ",
-"ខ្ញុំស្រឡាញ់អ្នក", "Tôi yêu bạn",
-"Aku cinta kamu", "Saya sayang awak", "Mahal kita",
-"Aku tresna karo kowe", "Abdi bogoh ka anjeun",
-"我爱你", "愛してる", "사랑해",
-"Би чамд хайртай", "မင်းကိုချစ်တယ်",
-"Мен сені жақсы көремін", "Мен сени сүйөм",
-"Men seni sevaman", "Men seni söýýärin",
-"Ман туро дӯст медорам", "Nakupenda",
-"Ngiyakuthanda", "Ndiyakuthanda", "Mo nifẹ rẹ",
-"A hụrụ m gị n'anya", "Ina son ka", "እወድሃለሁ",
-"Waan ku jeclahay", "Ndagukunda", "Tiako ianao",
-"Ndinokuda", "Kea u rata", "Ke a go rata",
-"Rwy'n dy garu di", "Tá grá agam duit",
-"Tha gaol agam ort", "Maite zaitut", "T'estimo",
-"Quérote", "Mi amas vin", "Te amo",
-"Mwen renmen ou", "Aloha wau iā ʻoe",
-"Aroha ahau ki a koe", "Ou te alofa ia te oe",
-"ʻOku ou ʻofa atu kiate koe", "Au domoni iko",
-"Kuyayki", "Rohayhu", "Ech hunn dech gär",
-"איך האָב דיך ליב"
+"I love you", "Je t'aime", "Te amo", "Ich liebe dich",
+"Ti amo", "Eu te amo", "Я тебя люблю", "愛してる",
+"사랑해", "我爱你", "我愛你", "أحبك",
+"मैं तुमसे प्यार करता हूँ", "আমি তোমাকে ভালোবাসি",
+"আমি তোমায় ভালোবাসি", "Mahal kita", "Aku cinta kamu",
+"Ik hou van jou", "Jag älskar dig", "Jeg elsker deg",
+"Jeg elsker dig", "Rakastan sinua", "Kocham cię",
+"Miluji tě", "Ľúbim ťa", "Szeretlek", "Te iubesc",
+"Обичам те", "Volim te", "Ljubim te", "Я тебе кохаю",
+"Σε αγαπώ", "Seni seviyorum", "Ես սիրում եմ քեզ",
+"მე შენ მიყვარხარ", "אני אוהב אותך", "Ez ji te hez dikim",
+"زه تا سره مینه لرم", "دوستت دارم", "मैं तुमसे प्यार करती हूँ",
+"ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "நான் உன்னை காதலிக்கிறேன்",
+"నేను నిన్ను ప్రేమిస్తున్నాను", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു",
+"මම ඔයාට ආදරෙයි", "Anh yêu em", "Em yêu anh",
+"Tôi yêu bạn", "Saya sayang awak", "Saya cinta kamu",
+"Palangga tika", "Gihigugma tika", "Mahal kita",
+"Ngiyakuthanda", "Nakupenda", "Ndagukunda",
+"Je t'aime beaucoup", "Mi amas vin", "Ik hou van je",
+"Ek is lief vir jou", "Ek het jou lief", "Aloha wau iā ʻoe",
+"Ou te alofa ia te oe", "Aroha ahau ki a koe",
+"Ke a go rata", "Ndinokuda", "Nalingi yo",
+"Ti tengu cara", "Te quiero", "T'estimo",
+"Eu amo você", "Aš tave myliu", "Es tevi mīlu",
+"Ma armastan sind", "Mən səni sevirəm",
+"Man te iubesc", "Kocham cię bardzo", "Miluji tě moc",
+"Ik hâld fan dy", "Ég elska þig", "Tá grá agam duit",
+"Tha gaol agam ort", "Rwy'n dy garu di",
+"Te dua", "Të dua", "S'agapo", "Seni seviyorum",
+"Main tumse pyar karta hoon", "Main tumse pyar karti hoon",
+"Hum tumse pyar karte hain", "Mo nifẹ rẹ",
+"Ngiyakuthanda kakhulu", "Naku penda", "A hụrụ m gị n'anya",
+"Mi luv yuh", "Ina son ka", "Ina son ki",
+"Ke rata wena", "Tora dost", "Ya tebya lyublyu",
+"Wo ai ni", "Saranghae", "Aishiteru"
 ];
 
-const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d");
-
-let W, H, DPR;
+// Heart geometry
 let positions = [];
 let particles = [];
 let animationFrame;
 let startTime = 0;
-let finished = false;
 
-const FORMATION_TIME = 3800;
+const FORMATION_TIME = 4200;
+const HOLD_TIME = 3500;
 
-function heartInside(x, y) {
-  return Math.pow(x*x + y*y - 1, 3)
-    - x*x*y*y*y <= 0;
+// Heart outline using a parametric curve
+function createHeartPolygon() {
+  const points = [];
+
+  for (let i = 0; i <= 500; i++) {
+    const t = (i / 500) * Math.PI * 2;
+
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y =
+      13 * Math.cos(t) -
+      5 * Math.cos(2 * t) -
+      2 * Math.cos(3 * t) -
+      Math.cos(4 * t);
+
+    points.push({ x, y });
+  }
+
+  return points;
 }
 
-function resize() {
-  W = window.innerWidth;
-  H = window.innerHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+const heartPolygon = createHeartPolygon();
 
-  canvas.width = W * DPR;
-  canvas.height = H * DPR;
+function pointInsideHeart(x, y) {
+  let inside = false;
 
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (
+    let i = 0, j = heartPolygon.length - 1;
+    i < heartPolygon.length;
+    j = i++
+  ) {
+    const a = heartPolygon[i];
+    const b = heartPolygon[j];
 
-  makeHeart();
-  makeParticles();
+    const intersect =
+      ((a.y > y) !== (b.y > y)) &&
+      (x < (b.x - a.x) * (y - a.y) /
+      (b.y - a.y) + a.x);
+
+    if (intersect) inside = !inside;
+  }
+
+  return inside;
 }
 
-function makeHeart() {
-  positions = [];
+// Generate 100 well-distributed positions inside the heart
+function generatePositions() {
+  const candidates = [];
 
-  const scale = Math.min(W * 0.44, H * 0.34);
-  const cx = W / 2;
-  const cy = H * 0.49;
+  for (let y = -16; y <= 12; y += 0.8) {
+    for (let x = -15; x <= 15; x += 0.8) {
+      if (pointInsideHeart(x, y)) {
+        candidates.push({ x, y });
+      }
+    }
+  }
 
-  const fontSize = W < 450 ? 6 : 7;
-  const gap = W < 450 ? 4 : 5;
+  // Farthest-point sampling spreads the phrases throughout the shape
+  const selected = [];
+  const remaining = candidates.slice();
 
-  ctx.font = `${fontSize}px Georgia, serif`;
+  if (remaining.length === 0) return selected;
 
-  let index = 0;
+  selected.push(remaining.splice(
+    Math.floor(remaining.length / 2), 1
+  )[0]);
 
-  // Create horizontal rows inside the mathematical heart.
-  for (let y = 1.05; y >= -1.05 && index < phrases.length; y -= 0.027) {
+  while (selected.length < phrases.length && remaining.length) {
+    let bestIndex = 0;
+    let bestDistance = -1;
 
-    let left = Infinity;
-    let right = -Infinity;
+    for (let i = 0; i < remaining.length; i++) {
+      let nearest = Infinity;
 
-    for (let x = -1.25; x <= 1.25; x += 0.003) {
-      if (heartInside(x, y)) {
-        left = Math.min(left, x);
-        right = Math.max(right, x);
+      for (const p of selected) {
+        const dx = remaining[i].x - p.x;
+        const dy = remaining[i].y - p.y;
+        nearest = Math.min(nearest, dx * dx + dy * dy);
+      }
+
+      if (nearest > bestDistance) {
+        bestDistance = nearest;
+        bestIndex = i;
       }
     }
 
-    if (right <= left) continue;
-
-    const rowLeft = cx + left * scale;
-    const rowRight = cx + right * scale;
-    const available = rowRight - rowLeft;
-
-    if (available < 32) continue;
-
-    const row = [];
-    let totalWidth = 0;
-
-    // Fill each row with as many phrases as fit.
-    while (index < phrases.length) {
-
-      const text = phrases[index];
-      let size = fontSize;
-
-      ctx.font = `${size}px Georgia, serif`;
-      let textWidth = ctx.measureText(text).width;
-
-      // Shrink a long phrase if necessary.
-      if (textWidth > available) {
-        size = Math.max(4, fontSize * available / textWidth);
-        ctx.font = `${size}px Georgia, serif`;
-        textWidth = ctx.measureText(text).width;
-      }
-
-      const itemWidth = textWidth + gap;
-
-      if (totalWidth + itemWidth > available) {
-        if (row.length === 0) {
-          // Give a narrow row a chance to fit the phrase.
-          if (textWidth <= available) {
-            row.push({ text, width: textWidth, size });
-            totalWidth += textWidth;
-            index++;
-          }
-        }
-        break;
-      }
-
-      row.push({ text, width: itemWidth, size });
-      totalWidth += itemWidth;
-      index++;
-    }
-
-    if (row.length === 0) continue;
-
-    let x = cx - totalWidth / 2;
-
-    row.forEach(item => {
-      positions.push({
-        text: item.text,
-        x: x + item.width / 2,
-        y: cy - y * scale,
-        size: item.size,
-        startX: Math.random() * W,
-        startY: Math.random() * H,
-        delay: Math.random() * 350
-      });
-
-      x += item.width;
-    });
+    selected.push(remaining.splice(bestIndex, 1)[0]);
   }
 
-  console.log("Total phrases:", phrases.length);
-  console.log("Placed inside heart:", positions.length);
-
-  // If any phrase remains, distribute it into the heart's
-  // inner area using smaller text.
-  while (index < phrases.length) {
-    const angle = index * 2.4;
-    const radius = 0.45;
-
-    let x = Math.cos(angle) * radius;
-    let y = Math.sin(angle) * radius;
-
-    if (!heartInside(x, y)) {
-      x = 0;
-      y = 0;
-    }
-
-    positions.push({
-      text: phrases[index],
-      x: cx + x * scale,
-      y: cy - y * scale,
-      size: 5,
-      startX: Math.random() * W,
-      startY: Math.random() * H,
-      delay: Math.random() * 350
-    });
-
-    index++;
-  }
+  return selected;
 }
 
-function makeParticles() {
-  particles = [];
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  for (let i = 0; i < 70; i++) {
-    particles.push({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      size: Math.random() * 2 + 0.5,
-      speed: Math.random() * 0.35 + 0.1,
-      alpha: Math.random() * 0.5 + 0.2
-    });
-  }
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function drawBackground(time) {
-  const gradient = ctx.createLinearGradient(0, 0, W, H);
-
-  gradient.addColorStop(0, "#190713");
-  gradient.addColorStop(0.5, "#351124");
-  gradient.addColorStop(1, "#170711");
-
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, W, H);
-
-  particles.forEach(p => {
-    p.y -= p.speed;
-
-    if (p.y < 0) {
-      p.y = H;
-      p.x = Math.random() * W;
-    }
-
-    ctx.globalAlpha = p.alpha *
-      (0.7 + Math.sin(time / 500 + p.x) * 0.3);
-
-    ctx.fillStyle = "#ffabc9";
-
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  ctx.globalAlpha = 1;
+function heartScale() {
+  return Math.min(
+    window.innerWidth * 0.023,
+    window.innerHeight * 0.023,
+    10
+  );
 }
 
-function drawHeart(elapsed) {
-  const progress = Math.min(1, elapsed / FORMATION_TIME);
+function heartCenter() {
+  return {
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2 + 8
+  };
+}
 
-  const ease = 1 - Math.pow(1 - progress, 3);
+function targetPosition(point) {
+  const center = heartCenter();
+  const scale = heartScale();
 
-  const pulse = progress >= 1
-    ? 1 + Math.sin(elapsed / 350) * 0.025
-    : 1;
+  return {
+    x: center.x + point.x * scale,
+    y: center.y - point.y * scale
+  };
+}
 
-  const cx = W / 2;
-  const cy = H * 0.49;
+// Draw the permanent heart silhouette
+function drawHeartSilhouette(progress) {
+  const center = heartCenter();
+  const scale = heartScale();
 
   ctx.save();
+  ctx.translate(center.x, center.y);
+  ctx.scale(scale, -scale);
 
-  ctx.translate(cx, cy);
-  ctx.scale(pulse, pulse);
-  ctx.translate(-cx, -cy);
+  ctx.beginPath();
 
-  positions.forEach((p, i) => {
+  heartPolygon.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
 
+  ctx.closePath();
+
+  ctx.fillStyle = `rgba(255, 35, 105, ${0.09 + progress * 0.07})`;
+  ctx.shadowColor = "#ff267e";
+  ctx.shadowBlur = 25;
+  ctx.fill();
+
+  ctx.lineWidth = 0.13;
+  ctx.strokeStyle = `rgba(255, 115, 170, ${0.3 + progress * 0.45})`;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function createParticles() {
+  positions = generatePositions();
+
+  particles = phrases.map((phrase, i) => {
+    const target = targetPosition(positions[i]);
+
+    return {
+      phrase,
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      targetX: target.x,
+      targetY: target.y,
+      delay: (i / phrases.length) * 0.42,
+      size: 7 + Math.random() * 1.5
+    };
+  });
+}
+
+function easeOut(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function draw(elapsed) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+
+  ctx.clearRect(0, 0, width, height);
+
+  const progress = Math.min(elapsed / FORMATION_TIME, 1);
+
+  drawHeartSilhouette(progress);
+
+  particles.forEach((p, i) => {
     const localProgress = Math.max(
       0,
-      Math.min(1, (elapsed - p.delay) / (FORMATION_TIME - p.delay))
+      Math.min(
+        1,
+        (progress - p.delay) / (1 - p.delay)
+      )
     );
 
-    if (localProgress <= 0) return;
+    const eased = easeOut(localProgress);
 
-    const movement = 1 - Math.pow(1 - localProgress, 3);
+    const x = p.x + (p.targetX - p.x) * eased;
+    const y = p.y + (p.targetY - p.y) * eased;
 
-    const x = p.startX + (p.x - p.startX) * movement;
-    const y = p.startY + (p.y - p.startY) * movement;
+    const pulse = progress >= 1
+      ? 1 + Math.sin(elapsed / 350 + i) * 0.07
+      : 1;
 
-    ctx.globalAlpha = Math.min(1, localProgress * 2);
+    ctx.save();
 
-    ctx.fillStyle = i % 3 === 0
-      ? "#ffb4ce"
-      : i % 3 === 1
-      ? "#f58eaf"
-      : "#ffd6e3";
-
-    ctx.shadowColor = "#ff5d99";
-    ctx.shadowBlur = progress >= 1 ? 7 : 3;
-
-    ctx.font = `${p.size}px Georgia, serif`;
+    ctx.font = `${p.size * pulse}px Georgia, serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    ctx.fillText(p.text, x, y);
+    ctx.fillStyle = progress >= 1
+      ? "#ffd0e2"
+      : `rgba(255, 185, 210, ${0.25 + eased * 0.75})`;
+
+    ctx.shadowColor = "#ff4d94";
+    ctx.shadowBlur = progress >= 1 ? 9 : 4;
+
+    ctx.fillText(p.phrase, x, y);
+
+    ctx.restore();
   });
 
-  ctx.restore();
-
-  ctx.globalAlpha = 1;
-  ctx.shadowBlur = 0;
-}
-
-function animate(timestamp) {
-  if (!startTime) startTime = timestamp;
-
-  const elapsed = timestamp - startTime;
-
-  drawBackground(timestamp);
-  drawHeart(elapsed);
-
-  // Reveal the final message after the heart is complete.
-  if (elapsed >= FORMATION_TIME + 1200 && !finished) {
-    finished = true;
-
-    document.getElementById("final").classList.add("show");
-    document.getElementById("replay").classList.add("show");
+  if (elapsed >= FORMATION_TIME + HOLD_TIME) {
+    finalScreen.classList.add("show");
+    return;
   }
 
-  animationFrame = requestAnimationFrame(animate);
+  animationFrame = requestAnimationFrame(loop);
+}
+
+function loop(timestamp) {
+  const elapsed = timestamp - startTime;
+  draw(elapsed);
 }
 
 function startAnimation() {
   cancelAnimationFrame(animationFrame);
 
-  startTime = 0;
-  finished = false;
+  finalScreen.classList.remove("show");
 
-  document.getElementById("final").classList.remove("show");
-  document.getElementById("replay").classList.remove("show");
+  resizeCanvas();
+  createParticles();
 
-  resize();
+  startTime = performance.now();
 
-  animationFrame = requestAnimationFrame(animate);
+  animationFrame = requestAnimationFrame(loop);
 }
 
 window.addEventListener("resize", () => {
-  resize();
+  resizeCanvas();
+
+  if (particles.length) {
+    particles.forEach((p, i) => {
+      const target = targetPosition(positions[i]);
+      p.targetX = target.x;
+      p.targetY = target.y;
+    });
+  }
 });
 
+resizeCanvas();
 startAnimation();
 
 </script>
-
 </body>
 </html>
