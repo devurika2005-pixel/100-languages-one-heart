@@ -50,7 +50,7 @@ canvas {
   color: #ffb5d0;
   font-size: clamp(32px, 7vw, 65px);
   font-weight: normal;
-  text-shadow: 0 0 25px #ff4e91;
+  text-shadow: 0 0 25px #ff4e91, 0 0 55px #ff267e;
   animation: appear 1.5s ease;
 }
 
@@ -70,16 +70,24 @@ button {
   background: transparent;
   font-size: 15px;
   cursor: pointer;
+  transition: 0.3s;
 }
 
 button:hover {
   background: #ff4e91;
   color: white;
+  box-shadow: 0 0 20px #ff4e91;
 }
 
 @keyframes appear {
-  from { opacity: 0; transform: translateY(15px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 </style>
 </head>
@@ -95,11 +103,15 @@ button:hover {
 </div>
 
 <script>
+
 const canvas = document.getElementById("heartCanvas");
 const ctx = canvas.getContext("2d");
 const finalScreen = document.getElementById("finalScreen");
 
-// 100 ways to say I love you
+// =====================================
+// 100 WAYS TO SAY I LOVE YOU
+// =====================================
+
 const phrases = [
 "I love you", "Je t'aime", "Te amo", "Ich liebe dich",
 "Ti amo", "Eu te amo", "Я тебя люблю", "愛してる",
@@ -138,7 +150,10 @@ const phrases = [
 "Wo ai ni", "Saranghae", "Aishiteru"
 ];
 
-// Heart geometry
+// =====================================
+// ANIMATION SETTINGS
+// =====================================
+
 let positions = [];
 let particles = [];
 let animationFrame;
@@ -147,7 +162,10 @@ let startTime = 0;
 const FORMATION_TIME = 4200;
 const HOLD_TIME = 3500;
 
-// Heart outline using a parametric curve
+// =====================================
+// HEART SHAPE
+// =====================================
+
 function createHeartPolygon() {
   const points = [];
 
@@ -155,6 +173,7 @@ function createHeartPolygon() {
     const t = (i / 500) * Math.PI * 2;
 
     const x = 16 * Math.pow(Math.sin(t), 3);
+
     const y =
       13 * Math.cos(t) -
       5 * Math.cos(2 * t) -
@@ -191,7 +210,10 @@ function pointInsideHeart(x, y) {
   return inside;
 }
 
-// Generate 100 well-distributed positions inside the heart
+// =====================================
+// DISTRIBUTE PHRASES INSIDE THE HEART
+// =====================================
+
 function generatePositions() {
   const candidates = [];
 
@@ -203,7 +225,6 @@ function generatePositions() {
     }
   }
 
-  // Farthest-point sampling spreads the phrases throughout the shape
   const selected = [];
   const remaining = candidates.slice();
 
@@ -223,7 +244,11 @@ function generatePositions() {
       for (const p of selected) {
         const dx = remaining[i].x - p.x;
         const dy = remaining[i].y - p.y;
-        nearest = Math.min(nearest, dx * dx + dy * dy);
+
+        nearest = Math.min(
+          nearest,
+          dx * dx + dy * dy
+        );
       }
 
       if (nearest > bestDistance) {
@@ -238,8 +263,15 @@ function generatePositions() {
   return selected;
 }
 
+// =====================================
+// CANVAS SIZE
+// =====================================
+
 function resizeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(
+    window.devicePixelRatio || 1,
+    2
+  );
 
   canvas.width = window.innerWidth * dpr;
   canvas.height = window.innerHeight * dpr;
@@ -272,12 +304,99 @@ function targetPosition(point) {
   };
 }
 
-// Draw the permanent heart silhouette
+// =====================================
+// LOVE SHOWER
+// =====================================
+
+const shower = Array.from({ length: 65 }, () => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  speed: 0.35 + Math.random() * 1.1,
+  size: 9 + Math.random() * 12,
+  type: Math.random() > 0.45 ? "♡" : "✦",
+  phase: Math.random() * Math.PI * 2
+}));
+
+function drawLoveShower(elapsed) {
+  shower.forEach(p => {
+    const y =
+      (p.y + elapsed * p.speed * 0.045) %
+      (window.innerHeight + 40);
+
+    const twinkle =
+      0.45 +
+      Math.sin(elapsed * 0.003 + p.phase) * 0.35;
+
+    ctx.save();
+
+    ctx.globalAlpha = twinkle;
+    ctx.font = `${p.size}px Georgia, serif`;
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = p.type === "♡"
+      ? "#ff83b5"
+      : "#ffe4a8";
+
+    ctx.shadowColor = p.type === "♡"
+      ? "#ff3f91"
+      : "#ffd66b";
+
+    ctx.shadowBlur = 14;
+
+    ctx.fillText(p.type, p.x, y);
+
+    ctx.restore();
+  });
+}
+
+// =====================================
+// SPARKLES AROUND THE HEART
+// =====================================
+
+function drawHeartSparkles(elapsed) {
+  const center = heartCenter();
+  const scale = heartScale();
+
+  for (let i = 0; i < 28; i++) {
+    const angle = (i / 28) * Math.PI * 2;
+
+    const x =
+      center.x + Math.cos(angle) * scale * 17;
+
+    const y =
+      center.y - Math.sin(angle) * scale * 15;
+
+    const sparkle =
+      0.35 +
+      0.65 *
+      Math.abs(Math.sin(elapsed * 0.004 + i * 2));
+
+    ctx.save();
+
+    ctx.globalAlpha = sparkle;
+    ctx.fillStyle = "#ffe5b5";
+    ctx.shadowColor = "#ff91bd";
+    ctx.shadowBlur = 15;
+
+    ctx.font = `${8 + sparkle * 7}px Georgia`;
+    ctx.textAlign = "center";
+
+    ctx.fillText("✦", x, y);
+
+    ctx.restore();
+  }
+}
+
+// =====================================
+// DRAW THE HEART SILHOUETTE
+// =====================================
+
 function drawHeartSilhouette(progress) {
   const center = heartCenter();
   const scale = heartScale();
 
   ctx.save();
+
   ctx.translate(center.x, center.y);
   ctx.scale(scale, -scale);
 
@@ -290,17 +409,27 @@ function drawHeartSilhouette(progress) {
 
   ctx.closePath();
 
-  ctx.fillStyle = `rgba(255, 35, 105, ${0.09 + progress * 0.07})`;
+  ctx.fillStyle =
+    `rgba(255, 35, 105, ${0.09 + progress * 0.07})`;
+
   ctx.shadowColor = "#ff267e";
   ctx.shadowBlur = 25;
+
   ctx.fill();
 
   ctx.lineWidth = 0.13;
-  ctx.strokeStyle = `rgba(255, 115, 170, ${0.3 + progress * 0.45})`;
+
+  ctx.strokeStyle =
+    `rgba(255, 115, 170, ${0.3 + progress * 0.45})`;
+
   ctx.stroke();
 
   ctx.restore();
 }
+
+// =====================================
+// CREATE FLYING PHRASES
+// =====================================
 
 function createParticles() {
   positions = generatePositions();
@@ -310,11 +439,15 @@ function createParticles() {
 
     return {
       phrase,
+
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
+
       targetX: target.x,
       targetY: target.y,
+
       delay: (i / phrases.length) * 0.42,
+
       size: 7 + Math.random() * 1.5
     };
   });
@@ -324,16 +457,28 @@ function easeOut(t) {
   return 1 - Math.pow(1 - t, 3);
 }
 
+// =====================================
+// MAIN DRAW FUNCTION
+// =====================================
+
 function draw(elapsed) {
   const width = window.innerWidth;
   const height = window.innerHeight;
 
   ctx.clearRect(0, 0, width, height);
 
-  const progress = Math.min(elapsed / FORMATION_TIME, 1);
+  const progress = Math.min(
+    elapsed / FORMATION_TIME,
+    1
+  );
 
+  // Falling hearts and stars
+  drawLoveShower(elapsed);
+
+  // Main heart shape
   drawHeartSilhouette(progress);
 
+  // Flying phrases
   particles.forEach((p, i) => {
     const localProgress = Math.max(
       0,
@@ -345,8 +490,11 @@ function draw(elapsed) {
 
     const eased = easeOut(localProgress);
 
-    const x = p.x + (p.targetX - p.x) * eased;
-    const y = p.y + (p.targetY - p.y) * eased;
+    const x =
+      p.x + (p.targetX - p.x) * eased;
+
+    const y =
+      p.y + (p.targetY - p.y) * eased;
 
     const pulse = progress >= 1
       ? 1 + Math.sin(elapsed / 350 + i) * 0.07
@@ -354,7 +502,9 @@ function draw(elapsed) {
 
     ctx.save();
 
-    ctx.font = `${p.size * pulse}px Georgia, serif`;
+    ctx.font =
+      `${p.size * pulse}px Georgia, serif`;
+
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -363,6 +513,7 @@ function draw(elapsed) {
       : `rgba(255, 185, 210, ${0.25 + eased * 0.75})`;
 
     ctx.shadowColor = "#ff4d94";
+
     ctx.shadowBlur = progress >= 1 ? 9 : 4;
 
     ctx.fillText(p.phrase, x, y);
@@ -370,6 +521,10 @@ function draw(elapsed) {
     ctx.restore();
   });
 
+  // Sparkles around the heart
+  drawHeartSparkles(elapsed);
+
+  // Final message
   if (elapsed >= FORMATION_TIME + HOLD_TIME) {
     finalScreen.classList.add("show");
     return;
@@ -378,10 +533,18 @@ function draw(elapsed) {
   animationFrame = requestAnimationFrame(loop);
 }
 
+// =====================================
+// ANIMATION LOOP
+// =====================================
+
 function loop(timestamp) {
   const elapsed = timestamp - startTime;
   draw(elapsed);
 }
+
+// =====================================
+// START / REPLAY
+// =====================================
 
 function startAnimation() {
   cancelAnimationFrame(animationFrame);
@@ -396,17 +559,30 @@ function startAnimation() {
   animationFrame = requestAnimationFrame(loop);
 }
 
+// =====================================
+// RESPONSIVE RESIZE
+// =====================================
+
 window.addEventListener("resize", () => {
   resizeCanvas();
 
   if (particles.length) {
     particles.forEach((p, i) => {
       const target = targetPosition(positions[i]);
+
       p.targetX = target.x;
       p.targetY = target.y;
     });
   }
+
+  shower.forEach(p => {
+    p.x = Math.random() * window.innerWidth;
+  });
 });
+
+// =====================================
+// INITIALIZE
+// =====================================
 
 resizeCanvas();
 startAnimation();
